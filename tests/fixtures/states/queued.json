@@ -15,7 +15,7 @@
     "avg_batch": null,
     "host_pct": 2.9,
     "host_work_ms": 147.0,
-    "last_activity_at_ms": 1789072658250,
+    "last_activity_at_ms": 1796570707414,
     "last_sample_at_ms": 1789072656086,
     "stale": false
   },
@@ -49,7 +49,7 @@
     "failed": 2,
     "rejected": 2,
     "client_disconnects": 3,
-    "accept_pct": 35.3,
+    "accept_pct": 33.3,
     "accept_alarm": false
   },
   "config": {
@@ -71,7 +71,7 @@
   "runs": [],
   "open_run": {
     "first_req": 1,
-    "requests": 1409,
+    "requests": 1410,
     "started_at_ms": 1788957390077
   },
   "update": {
@@ -83,17 +83,17 @@
   "history": {
     "window_sec": 60,
     "decode_tok_s": [
-      141.6,
-      178.0,
-      152.6,
-      170.4,
-      201.0,
-      145.8,
-      150.2,
-      150.2,
-      210.4,
-      181.0,
-      224.8,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
       0.0
     ]
   },
@@ -107,5 +107,5 @@
     "update_error": null,
     "last_journal_ok_ms": null
   },
-  "generated_at_ms": 1789072663250
+  "generated_at_ms": 1796570712414
 }

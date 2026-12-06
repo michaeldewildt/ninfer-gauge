@@ -999,6 +999,19 @@ class TestSchema9Misc(unittest.TestCase):
         self.assertEqual(event["profile"], "nvfp4")
         self.assertNotIn("weights_gib", event)
 
+    def test_engine_ready_line_without_profile_parses(self):
+        # Since the 2026-12-06 engine update the identity line carries the
+        # model id only: `engine ready | Qwen4-35B-A3B | ...`. The weight
+        # profile is absent, not a parse failure -- and the settled weights
+        # number on the same line still lands.
+        event = collect.parse_message(
+            "engine ready | Qwen4-35B-A3B | total 11.4s | weights 20.2 GiB"
+            " | CUDA sync spin")
+        self.assertEqual(event["kind"], "engine_ready")
+        self.assertEqual(event["model"], "Qwen4-35B-A3B")
+        self.assertIsNone(event["profile"])
+        self.assertEqual(event["weights_gib"], 20.2)
+
     def test_memory_budget_lines_parse(self):
         # The engine's own measurements of what the boot parameters
         # committed: settled numbers only. The in-progress `pinning` and
@@ -1323,8 +1336,10 @@ class TestAgainstTheFixture(unittest.TestCase):
             event = collect.parse_message(collect.split_prefix(line)[1])
             if event:
                 kinds[event["kind"]] = kinds.get(event["kind"], 0) + 1
-        self.assertEqual(kinds.get("started"), 1413)
-        self.assertEqual(kinds.get("done"), 1409)
+        # The 2026-12-06 segment: the Qwen4 boot line plus req#5 (closed)
+        # and req#6 (still open at the fixture's end).
+        self.assertEqual(kinds.get("started"), 1415)
+        self.assertEqual(kinds.get("done"), 1410)
         self.assertEqual(kinds.get("terminal"), 7)
         self.assertEqual(kinds.get("throughput"), 1371)
 
@@ -1380,12 +1395,15 @@ class TestGoldenContract(unittest.TestCase):
         self.assertEqual(requests["total_this_invocation"], 1162)
         self.assertIsNotNone(requests["accept_pct"])
         self.assertEqual(len(golden["history"]["decode_tok_s"]), collect.HISTORY_BUCKETS)
-        # The replay ends mid-run: at the pinned clock the verdict still
-        # reads queued, so the run is open and nothing has settled. The
-        # open run's summary is not part of the display contract (schema
-        # 10) -- the table reads `runs`, and the run will ring when it
-        # settles; the summary itself stays in the cursor.
-        self.assertEqual(golden["server"]["state"], "queued")
+        # The fixture journal ends in the 2026-12-06 boot segment: req#6
+        # open at the pinned clock with no fresh throughput sample after
+        # the boot (the per-invocation sample resets), so the verdict
+        # reads busy. The queued derivation stays pinned by
+        # TestDerivedState and the queued display fixture. The open run's
+        # summary is not part of the display contract (schema 10) -- the
+        # table reads `runs`, and the run will ring when it settles; the
+        # summary itself stays in the cursor.
+        self.assertEqual(golden["server"]["state"], "busy")
         self.assertNotIn("task", golden)
         self.assertNotIn("last_task", golden)
         self.assertEqual(golden["runs"], [])
@@ -1397,8 +1415,10 @@ class TestGoldenContract(unittest.TestCase):
             "kv_capacity_tokens", "max_concurrency", "mtp_draft_tokens",
             "lm_head_draft", "gpu", "endpoint",
             "weights_gib", "kv_gib", "host_kv_gib", "host_state_gib"})
-        # The budget rows are the fixture journal's own boot readings.
-        self.assertEqual(golden["config"]["weights_gib"], 21.4)
+        # The budget rows are the fixture journal's own boot readings:
+        # the latest boot wins, so the 2026-12-06 Qwen4 boot's weights
+        # reading (20.2 GiB) supersedes the September boots' 21.4.
+        self.assertEqual(golden["config"]["weights_gib"], 20.2)
         self.assertEqual(golden["config"]["kv_gib"], 7.31)
         self.assertEqual(golden["config"]["host_kv_gib"], 32.0)
         self.assertEqual(golden["config"]["host_state_gib"], 5.84)

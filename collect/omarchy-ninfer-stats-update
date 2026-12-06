@@ -153,10 +153,11 @@ MODEL_CMDLINE_RE = re.compile(r"models/([\w.\-]+?)(?:\.ninfer)?(?:\s|$)")
 WEIGHT_PROFILE_HINT_RE = re.compile(
     r"_(nvfp4|nvfp8|int8|bf16|fp8|k8v4|k4v4)\Z")
 PORT_CMDLINE_RE = re.compile(r"--port\s+(\d+)")
-# The engine's own identity line: `engine ready | qwen3.8-27b/nvfp4 | ...`
-# -- model id and weight profile in the server's own words, not the artifact
-# file name.
-ENGINE_READY_RE = re.compile(r"^engine ready \| ([\w.\-]+?)/([\w.\-]+)")
+# The engine's own identity line: `engine ready | qwen3.8-27b/nvfp4 | ...`,
+# and since the 2026-12-06 engine update `engine ready | Qwen4-35B-A3B | ...`
+# with the profile dropped -- the model id in the server's own words, the
+# weight profile only when the line carries it, never the artifact file name.
+ENGINE_READY_RE = re.compile(r"^engine ready \| ([\w.\-]+)(?:/([\w.\-]+))?(?=\s|\||$)")
 # The boot memory budget, in the engine's own words: what the boot
 # parameters committed, measured at boot. Only the settled numbers count --
 # `pinned`, not `pinning`; `weights ready`, not `loading weights`.
@@ -341,9 +342,10 @@ def parse_message(message):
 
     match = ENGINE_READY_RE.match(body)
     if match:
-        # `engine ready | qwen3.8-27b/nvfp4 | ...`: the model id and weight
-        # profile in the server's own words, once per boot -- and, when the
-        # line carries it, the weights' own footprint.
+        # `engine ready | qwen3.8-27b/nvfp4 | ...` or, post-2026-12-06,
+        # `engine ready | Qwen4-35B-A3B | ...`: the model id (and the weight
+        # profile when the line carries it) in the server's own words, once
+        # per boot -- and, when the line carries it, the weights' footprint.
         event = {"kind": "engine_ready", "level": level,
                  "model": match.group(1), "profile": match.group(2)}
         weights = ENGINE_READY_WEIGHTS_RE.search(body)

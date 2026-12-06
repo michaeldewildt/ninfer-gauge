@@ -15,7 +15,7 @@
     "avg_batch": null,
     "host_pct": null,
     "host_work_ms": null,
-    "last_activity_at_ms": 1789072658250,
+    "last_activity_at_ms": 1796570707414,
     "last_sample_at_ms": 1789072656086,
     "stale": true,
     "journal_stale": true
@@ -50,7 +50,7 @@
     "failed": 2,
     "rejected": 2,
     "client_disconnects": 3,
-    "accept_pct": 35.3,
+    "accept_pct": 33.3,
     "accept_alarm": false
   },
   "config": {
@@ -72,7 +72,7 @@
   "runs": [],
   "open_run": {
     "first_req": 1,
-    "requests": 1409,
+    "requests": 1410,
     "started_at_ms": 1788957390077
   },
   "update": {
@@ -108,5 +108,5 @@
     "update_error": null,
     "last_journal_ok_ms": null
   },
-  "generated_at_ms": 1789072663250
+  "generated_at_ms": 1796570712414
 }
