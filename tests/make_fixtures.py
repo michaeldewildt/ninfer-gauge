@@ -88,7 +88,6 @@ def populated(stats):
                             process_mem_mib=None)
     stats["config"] = {
         "model": "qwen3.8-27b",
-        "weight_profile": "nvfp4",
         "max_context_tokens": 131072,
         "kv_dtype": "fp8",
         "kv_capacity_tokens": 181568,

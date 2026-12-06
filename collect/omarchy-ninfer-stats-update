@@ -147,17 +147,12 @@ BATCH_RE = re.compile(r"\bbatch ([\d.]+)")
 HOST_RE = re.compile(r"\bhost ([\d.]+)%(?:\s*\(([\d,.]+\s*(?:us|ms|s))\))?")
 HTTP_RE = re.compile(r"\bHTTP (\d{3})\b")
 MODEL_CMDLINE_RE = re.compile(r"models/([\w.\-]+?)(?:\.ninfer)?(?:\s|$)")
-# The artifact's trailing token is the weight quantisation (nvfp4, ...).
-# A hint only: the engine's own `engine ready` line is authoritative, and
-# the KV dtype flag is a different knob, so the hint never wins over it.
-WEIGHT_PROFILE_HINT_RE = re.compile(
-    r"_(nvfp4|nvfp8|int8|bf16|fp8|k8v4|k4v4)\Z")
 PORT_CMDLINE_RE = re.compile(r"--port\s+(\d+)")
-# The engine's own identity line: `engine ready | qwen3.8-27b/nvfp4 | ...`,
-# and since the 2026-12-06 engine update `engine ready | Qwen4-35B-A3B | ...`
-# with the profile dropped -- the model id in the server's own words, the
-# weight profile only when the line carries it, never the artifact file name.
-ENGINE_READY_RE = re.compile(r"^engine ready \| ([\w.\-]+)(?:/([\w.\-]+))?(?=\s|\||$)")
+# The engine's own identity line: `engine ready | qwen3.8-27b/nvfp4 | ...`
+# before the 2026-12-06 engine update, `engine ready | Qwen4-35B-A3B | ...`
+# since -- the model id in the server's own words; the legacy `/profile`
+# suffix is consumed and ignored, the weight profile is no longer carried.
+ENGINE_READY_RE = re.compile(r"^engine ready \| ([\w.\-]+)(?:/[\w.\-]+)?(?:\s|\||$)")
 # The boot memory budget, in the engine's own words: what the boot
 # parameters committed, measured at boot. Only the settled numbers count --
 # `pinned`, not `pinning`; `weights ready`, not `loading weights`.
@@ -343,11 +338,11 @@ def parse_message(message):
     match = ENGINE_READY_RE.match(body)
     if match:
         # `engine ready | qwen3.8-27b/nvfp4 | ...` or, post-2026-12-06,
-        # `engine ready | Qwen4-35B-A3B | ...`: the model id (and the weight
-        # profile when the line carries it) in the server's own words, once
-        # per boot -- and, when the line carries it, the weights' footprint.
+        # `engine ready | Qwen4-35B-A3B | ...`: the model id in the
+        # server's own words, once per boot -- and, when the line carries
+        # it, the weights' footprint.
         event = {"kind": "engine_ready", "level": level,
-                 "model": match.group(1), "profile": match.group(2)}
+                 "model": match.group(1)}
         weights = ENGINE_READY_WEIGHTS_RE.search(body)
         if weights:
             event["weights_gib"] = to_float(weights.group(1))
@@ -1163,11 +1158,9 @@ def apply_entries(entries, cursor_state, reset):
         kind = event["kind"]
 
         if kind == "engine_ready":
-            # One line per boot; the latest wins. The artifact path only
-            # hints at the weight profile, and not always -- this is the
-            # engine saying who it is.
-            cursor_state["engine_identity"] = {"model": event["model"],
-                                               "profile": event["profile"]}
+            # One line per boot; the latest wins. This is the engine
+            # saying who it is.
+            cursor_state["engine_identity"] = {"model": event["model"]}
             if event.get("weights_gib") is not None:
                 fold_memory(cursor_state, event)
 
@@ -1624,20 +1617,16 @@ def collect(args, now):
     # boot-time readings (weights, the device KV pool, the pinned host RAM).
     # Read-only on purpose -- the knobs live in the server's launch command,
     # not in the bar.
-    # Until the boot lines have been seen (a long-lived journal cursor), the
-    # model is the artifact's own name, the weight profile its trailing
-    # token, and the budget rows read dashes.
+    # Until the boot lines have been seen (a long-lived journal cursor),
+    # the model is the artifact's own name and the budget rows read dashes.
     boot = cursor_state.get("boot") or {}
     identity = cursor_state.get("engine_identity") or {}
     mem = cursor_state.get("mem") or {}
     model_hint = cursor_state.get("model")
-    profile_hint = WEIGHT_PROFILE_HINT_RE.search(model_hint or "")
     host = boot.get("host") or "127.0.0.1"
     port = cursor_state.get("port") or DEFAULT_PORT
     stats["config"] = {
         "model": identity.get("model") or model_hint,
-        "weight_profile": identity.get("profile")
-        or (profile_hint.group(1) if profile_hint else None),
         "max_context_tokens": boot.get("max-context"),
         "kv_dtype": boot.get("kv-dtype"),
         "kv_capacity_tokens": boot.get("kv-capacity"),

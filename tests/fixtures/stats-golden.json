@@ -34,7 +34,6 @@
   },
   "config": {
     "model": "Qwen4-35B-A3B",
-    "weight_profile": null,
     "max_context_tokens": null,
     "kv_dtype": null,
     "kv_capacity_tokens": null,

@@ -363,13 +363,13 @@ test("the settings rows are the engine arguments, in launch order, upstream last
   // way this file has always compared assembled lines.
   assert.equal(
     JSON.stringify(rows.map(r => r.label)),
-    JSON.stringify(["Model", "Weight profile", "Max context", "KV dtype",
+    JSON.stringify(["Model", "Max context", "KV dtype",
       "KV capacity", "Max concurrency", "MTP draft tokens", "LM head draft",
       "GPU", "Endpoint", "Upstream"]))
   // Tokens keep their separators; every row renders like the rest.
-  assert.equal(rows[2].value, "131,072 tokens")
-  assert.equal(rows[4].value, "181,568 tokens")
-  assert.equal(rows[7].value, "on")
+  assert.equal(rows[1].value, "131,072 tokens")
+  assert.equal(rows[3].value, "181,568 tokens")
+  assert.equal(rows[6].value, "on")
 })
 
 test("the committed tiles carry the budget readings in the Telemetry tab's tile shape", () => {
@@ -392,7 +392,7 @@ test("the committed tiles carry the budget readings in the Telemetry tab's tile 
 
 test("a missing config renders dashes, not blanks", () => {
   const rows = F.settingsRows(null)
-  assert.equal(rows.length, 11)
+  assert.equal(rows.length, 10)
   assert.ok(rows.every(r => r.value === "\u2014"))
 })
 
@@ -411,7 +411,7 @@ test("the settings tab renders the invocation the way the collector carries it",
   // The real serve line of this box, as the collector's config fold
   // carries it: numbers keep their separators, booleans read on/off, the
   // GPU name comes from nvidia-smi.
-  const config = { model: "qwen3.8-27b", weight_profile: "nvfp4",
+  const config = { model: "qwen3.8-27b",
                    max_context_tokens: 131072, kv_dtype: "fp8",
                    kv_capacity_tokens: 181568, max_concurrency: 2,
                    mtp_draft_tokens: 7, lm_head_draft: true,
@@ -421,18 +421,18 @@ test("the settings tab renders the invocation the way the collector carries it",
   const flat = F.settingsRows(config).map(r => r.label + "=" + r.value)
   assert.equal(flat[0], "Model=qwen3.8-27b")
   // Tokens are contracts, not rates: separators, unit word.
-  assert.equal(flat[2], "Max context=131,072 tokens")
-  assert.equal(flat[4], "KV capacity=181,568 tokens")
-  assert.equal(flat[7], "LM head draft=on")
-  assert.equal(flat[8], "GPU=NVIDIA GeForce RTX 5090")
-  assert.equal(flat[9], "Endpoint=127.0.0.1:8080")
+  assert.equal(flat[1], "Max context=131,072 tokens")
+  assert.equal(flat[3], "KV capacity=181,568 tokens")
+  assert.equal(flat[6], "LM head draft=on")
+  assert.equal(flat[7], "GPU=NVIDIA GeForce RTX 5090")
+  assert.equal(flat[8], "Endpoint=127.0.0.1:8080")
   // No update section in this call: the row still lands, as a dash.
-  assert.equal(flat[10], "Upstream=\u2014")
+  assert.equal(flat[9], "Upstream=\u2014")
   // A flag not passed reads off; a missing field reads a dash, not a
   // blank or a zero.
   const off = F.settingsRows({ lm_head_draft: false })
-  assert.equal(off[7].value, "off")
-  assert.equal(F.settingsRows({})[3].value, "\u2014")
-  assert.equal(F.settingsRows(null)[5].value, "\u2014")
+  assert.equal(off[6].value, "off")
+  assert.equal(F.settingsRows({})[2].value, "\u2014")
+  assert.equal(F.settingsRows(null)[4].value, "\u2014")
 })
 

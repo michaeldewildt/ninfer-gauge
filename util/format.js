@@ -297,7 +297,6 @@ function settingsRows(config, update) {
   var c = config || {}
   return [
     { label: "Model",            value: has(c.model) ? String(c.model) : DASH },
-    { label: "Weight profile",   value: has(c.weight_profile) ? String(c.weight_profile) : DASH },
     { label: "Max context",      value: has(c.max_context_tokens) ? fmtInt(c.max_context_tokens) + " tokens" : DASH },
     { label: "KV dtype",         value: has(c.kv_dtype) ? String(c.kv_dtype) : DASH },
     { label: "KV capacity",      value: has(c.kv_capacity_tokens) ? fmtInt(c.kv_capacity_tokens) + " tokens" : DASH },

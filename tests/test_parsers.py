@@ -996,20 +996,19 @@ class TestSchema9Misc(unittest.TestCase):
             "engine ready | qwen3.8-27b/nvfp4 | pages 2,837/4,096")
         self.assertEqual(event["kind"], "engine_ready")
         self.assertEqual(event["model"], "qwen3.8-27b")
-        self.assertEqual(event["profile"], "nvfp4")
+        self.assertNotIn("profile", event)
         self.assertNotIn("weights_gib", event)
 
     def test_engine_ready_line_without_profile_parses(self):
         # Since the 2026-12-06 engine update the identity line carries the
-        # model id only: `engine ready | Qwen4-35B-A3B | ...`. The weight
-        # profile is absent, not a parse failure -- and the settled weights
-        # number on the same line still lands.
+        # model id only: `engine ready | Qwen4-35B-A3B | ...`. It parses,
+        # and the settled weights number on the same line still lands.
         event = collect.parse_message(
             "engine ready | Qwen4-35B-A3B | total 11.4s | weights 20.2 GiB"
             " | CUDA sync spin")
         self.assertEqual(event["kind"], "engine_ready")
         self.assertEqual(event["model"], "Qwen4-35B-A3B")
-        self.assertIsNone(event["profile"])
+        self.assertNotIn("profile", event)
         self.assertEqual(event["weights_gib"], 20.2)
 
     def test_memory_budget_lines_parse(self):
@@ -1062,18 +1061,6 @@ class TestSchema9Misc(unittest.TestCase):
         self.assertEqual(cursor["mem"],
                          {"weights_gib": 21.4, "kv_gib": 5.0,
                           "host_kv_gib": 32.0, "host_state_gib": 5.84})
-
-    def test_weight_profile_hint_from_artifact_name(self):
-        # The artifact's trailing token is a hint, used only until the
-        # engine's identity line has been seen. Names without a known
-        # trailing token get no hint -- the hint is a name convention,
-        # never a guess, and the kv-dtype flag is a different knob.
-        self.assertEqual(
-            collect.WEIGHT_PROFILE_HINT_RE.search("qwen3_8_27b_nvfp4").group(1),
-            "nvfp4")
-        self.assertIsNone(collect.WEIGHT_PROFILE_HINT_RE.search("llama_8b"))
-        self.assertIsNone(
-            collect.WEIGHT_PROFILE_HINT_RE.search("qwen3_8_27b"))
 
     def test_v7_cursor_task_is_discarded(self):
         # The upgrade path: a cursor written by the schema 7 collector,
@@ -1141,7 +1128,7 @@ class TestSchema9Misc(unittest.TestCase):
         cursor = collect.blank_cursor()
         collect.apply_entries([entry], cursor, reset=False)
         self.assertEqual(cursor["engine_identity"],
-                         {"model": "qwen3.8-27b", "profile": "nvfp4"})
+                         {"model": "qwen3.8-27b"})
 
 
 class TestBootParse(unittest.TestCase):
@@ -1411,7 +1398,7 @@ class TestGoldenContract(unittest.TestCase):
         # replay probes nothing, so the config reads its endpoint from the
         # default port only.
         self.assertEqual(set(golden["config"]), {
-            "model", "weight_profile", "max_context_tokens", "kv_dtype",
+            "model", "max_context_tokens", "kv_dtype",
             "kv_capacity_tokens", "max_concurrency", "mtp_draft_tokens",
             "lm_head_draft", "gpu", "endpoint",
             "weights_gib", "kv_gib", "host_kv_gib", "host_state_gib"})
@@ -1474,7 +1461,7 @@ class TestStateFixtures(unittest.TestCase):
             self.assertEqual(len(stats["history"]["decode_tok_s"]),
                              collect.HISTORY_BUCKETS, name)
             self.assertEqual(set(stats["config"]), {
-                "model", "weight_profile", "max_context_tokens", "kv_dtype",
+                "model", "max_context_tokens", "kv_dtype",
                 "kv_capacity_tokens", "max_concurrency", "mtp_draft_tokens",
                 "lm_head_draft", "gpu", "endpoint",
                 "weights_gib", "kv_gib", "host_kv_gib", "host_state_gib"}, name)
